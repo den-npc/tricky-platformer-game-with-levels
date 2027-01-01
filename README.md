@@ -1,1 +1,14 @@
-# tricky-platformer-game-with-levels
+# Trust issues
+
+A trap platformer with 50 levels. Get the little man to the door. The floor is lying to you, and so is the door. Every fifth level hides a boss.
+
+Open `index.html` in a browser to play. There is nothing to install.
+
+- **Run:** arrow keys or A and D
+- **Jump:** Space, W or up (hold to jump higher)
+- **R** restart, **M** mute everything, **N** music, **Esc** menu
+- Phones and tablets get on-screen buttons
+
+## Checking the levels
+
+`./check.sh` (needs Node.js) searches for a way through every level, every trap variant and every boss, and prints `UNSOLVED` if it cannot find one. Run it after changing a level.
