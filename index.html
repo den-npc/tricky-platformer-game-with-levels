@@ -671,10 +671,11 @@ document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspe
 // ---------- state ----------
 let page=0,lvl=0,top=0,deaths=0,frames=0,mode='menu',L=build(0,0),S=fresh(L),v=0,dead=0,won=0,bits=[],shake=0,still=0,walk=0,lag=0,last=0,squash=0,clock=0,yolk=[],sprung={},scream=0,quiet=0,near=0,air0=null,skid=0,gripe='',linger=0,lastWords='',failL=-1,failN=0,found=[],react=0;
 const key={l:0,r:0,j:0,e:0};
-const KEY='trust-issues-1';
+const ALL=!!window.ALL_OPEN||/[?#&]all\b/.test(location.search+location.hash); // tester's mode: every level open, with its own save
+const KEY=ALL?'trust-issues-all':'trust-issues-1';
 function load(d){let o=d;if(!o||o.top==null)try{o=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){o={}}
   top=Math.min(LEVELS.length-1,o.top|0);deaths=o.deaths|0;frames=o.frames|0;muted=!!o.muted;music=o.music!==false;found=Array.isArray(o.found)?o.found.filter(i=>LEVELS[i]):[];failL=o.failL??-1;failN=o.failN|0;label();lvl=Math.min(top,o.lvl??top);
-  if(o.top!=null&&!(o.v>=2)){const m=i=>Math.min(13,i+(i>3)+(i>7));top=m(top);lvl=m(lvl)}if(o.v==2&&top==49)top=50} // saves from the 12-level version: bosses were slotted in
+  if(o.top!=null&&!(o.v>=2)){const m=i=>Math.min(13,i+(i>3)+(i>7));top=m(top);lvl=m(lvl)}if(o.v==2&&top==49)top=50;if(ALL)top=LEVELS.length-1} // saves from the 12-level version: bosses were slotted in
   // anyone who had reached the old last level may start the second half
 const data=()=>({top,deaths,frames,muted,lvl,music,found,failL,failN,v:3});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data()))}catch(e){}window.claude?.hot?.snapshot(data)}
@@ -779,7 +780,7 @@ const HINTS=[
 "The door flies right, then back to the start, then into the middle. Follow it and hop the spikes near each stop.",
 "The hole is safe to walk over, so do not jump it. The door on the right bites. The real one comes in on the left.",
 "The floor falls behind you, so run to the end. The door jumps up, then comes back. Wait for it and jump the bale.",
-"Run under the barn when it jumps and hop the mud it kicks up. Eggs only work while its doors are open. Its roof always hurts."];
+"Run under the barn when it jumps and hop the mud it kicks up. Eggs work while its doors are open. Land on its roof while it stands still."];
 const STUCK=10,fails=()=>failL==lvl?failN:0,pace=()=>mode!='play'||fails()<STUCK?1:fails()<STUCK*2?.85:.72; // and the world slows down a little, twice
 const TAUNT={spike:['Ouch. Pointy.','Who put those there?','The floor says hi.','That was a trap, by the way.','So close. Not really.'],
   fall:['Mind the gap.','Down he goes.','Gravity still works.','The hole was right there.'],

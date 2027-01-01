@@ -11,6 +11,10 @@ Open `index.html` in a browser to play. There is nothing to install.
 - **R** restart, **M** mute everything, **N** music, **Esc** menu
 - Phones and tablets get on-screen buttons
 
+## Opening every level
+
+Add `?all` to the address (`index.html?all`) to start with all 100 levels open. It keeps its own save, so normal progress is not touched.
+
 ## Checking the levels
 
 `./check.sh` (needs Node.js) searches for a way through every level, every trap variant and every boss, and prints `UNSOLVED` if it cannot find one. Run it after changing a level.
