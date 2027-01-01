@@ -7,6 +7,7 @@ Open `index.html` in a browser to play. There is nothing to install.
 - **Run:** arrow keys or A and D
 - **Jump:** Space, W or up (hold to jump higher)
 - **Throw eggs at a boss:** F, X or Enter
+- **Or jump on it:** landing on top of a boss hurts it too, unless it is spiky
 - **R** restart, **M** mute everything, **N** music, **Esc** menu
 - Phones and tablets get on-screen buttons
 
