@@ -526,7 +526,7 @@ const label=()=>{$('mu').textContent=music?'Music on':'Music off'};
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 
 // ---------- state ----------
-let page=0,lvl=0,top=0,deaths=0,frames=0,mode='menu',L=build(0,0),S=fresh(L),v=0,dead=0,won=0,bits=[],shake=0,still=0,walk=0,lag=0,last=0,squash=0,clock=0,yolk=[],sprung={},scream=0,quiet=0,near=0,air0=null,skid=0,gripe='',failL=-1,failN=0,found=[],react=0;
+let page=0,lvl=0,top=0,deaths=0,frames=0,mode='menu',L=build(0,0),S=fresh(L),v=0,dead=0,won=0,bits=[],shake=0,still=0,walk=0,lag=0,last=0,squash=0,clock=0,yolk=[],sprung={},scream=0,quiet=0,near=0,air0=null,skid=0,gripe='',linger=0,lastWords='',failL=-1,failN=0,found=[],react=0;
 const key={l:0,r:0,j:0,e:0};
 const KEY='trust-issues-1';
 function load(d){let o=d;if(!o||o.top==null)try{o=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){o={}}
@@ -599,7 +599,7 @@ function hud(){const q=LEVELS[lvl],f=S.b&&S.b.on;$('ln').textContent=lvl+1+'. '+
   $('bs').textContent=muted?'Sound off':'Sound on';$('bs').setAttribute('aria-label',muted?'Turn sound on':'Turn sound off');
   document.documentElement.style.setProperty('--mass',pal()[3])}
 function tip(){const on=mode=='play'&&fails()>=STUCK,t=$('tip');t.hidden=!on;if(on)t.innerHTML=`<b>Hint:</b> ${HINTS[lvl]}`}
-function start(i,again,fix){lvl=i;v=fix??(again?v+1+(Math.random()*2|0):Math.random()*6|0);L=build(i,v);S=fresh(L);S.jh=key.j;dead=won=still=react=0;bits=[];yolk=[];sprung={};say('');tip();hud();nextBar=Math.min(nextBar,ac?ac.currentTime+.6:0);scream=quiet=near=0;air0=null;sfx('ready');size()}
+function start(i,again,fix){lvl=i;v=fix??(again?v+1+(Math.random()*2|0):Math.random()*6|0);L=build(i,v);S=fresh(L);S.jh=key.j;dead=won=still=react=0;bits=[];yolk=[];sprung={};if(!again||!linger){linger=0;say('')}tip();hud();nextBar=Math.min(nextBar,ac?ac.currentTime+.6:0);scream=quiet=near=0;air0=null;sfx('ready');size()}
 function play(i){wake();mode='play';$('menu').hidden=true;$('hud').hidden=false;document.body.classList.add('play');start(i);size();save()}
 function menu(end){mode=end?'end':'menu';$('menu').hidden=false;$('hud').hidden=true;document.body.classList.remove('play');say('');tip();
   const m=Math.round(frames/3600);
@@ -609,7 +609,7 @@ function menu(end){mode=end?'end':'menu';$('menu').hidden=false;$('hud').hidden=
   $('fe').textContent=`Easter eggs found: ${found.length} of ${LEVELS.length}. Tap the odd visitor in each level.`;page=lvl/10|0;picker();size()}
 function picker(){const a=page*10;$('pn').textContent=`Levels ${a+1} to ${a+10}`;$('pl').disabled=!page;$('pr').disabled=a+10>=LEVELS.length;
   $('lv').innerHTML=LEVELS.slice(a,a+10).map((q,k)=>{const i=a+k,b=q.boss&&i<top;return`<button data-i="${i}" ${i>top?'disabled':''} class="${b?'b':''}" aria-label="Level ${i+1}${i>top?', locked':': '+(b?'boss, '+q.boss.n:q.n)}">${i+1}</button>`}).join('')}
-function die(){dead=1;deaths++;if(failL!=lvl){failL=lvl;failN=0}failN++;const k=S.dead;sfx(k=='boss'?'bosskill':k);duck();if(deaths%10==0)setTimeout(()=>sfx('party'),420);if(!calm)shake=k=='fall'?4:12;say(failN==STUCK?'Ten in a row. Here is a hint, and slower traps.':failN==STUCK*2?'Twenty. Even slower, then.':deaths%10==0?deaths+' deaths! Party time.':pick(TAUNT[k]));hud();save();
+function die(){dead=1;deaths++;if(failL!=lvl){failL=lvl;failN=0}failN++;const k=S.dead;sfx(k=='boss'?'bosskill':k);duck();if(deaths%10==0)setTimeout(()=>sfx('party'),420);if(!calm)shake=k=='fall'?4:12;say(failN==STUCK?'Ten in a row. Here is a hint, and slower traps.':failN==STUCK*2?'Twenty. Even slower, then.':deaths%10==0?deaths+' deaths! Party time.':pick(TAUNT[k]));linger=160;lastWords=$('say').textContent;hud();save();
   const x=S.x+PW/2,y=S.y+PH/2;
   if(k!='fall'){for(let i=0;i<16;i++)bits.push({x,y,vx:rnd(-5,5),vy:rnd(-9,-1)*S.g,g:.42*S.g,r:rnd(2,6),c:pick([PALE,HOT,'#f2b48a',INK]),a:0,va:rnd(-.3,.3)});
     bits.push({x,y:y-16*S.g,vx:rnd(-2,2),vy:-11*S.g,g:.35*S.g,hat:1,a:0,va:rnd(-.2,.2)})}}
@@ -617,7 +617,8 @@ const kill=()=>{if(mode=='play'&&!dead&&!won){S.dead='spike';die()}};
 
 function tick(){
   clock++;if(react)react--;
-  if(mode!='play'){walk+=.16;return}
+  if(mode!='play'){walk+=.16;linger=0;return}
+  if(linger&&!--linger&&$('say').textContent==lastWords)say(''); // the words outlive the restart
   if(shake)shake*=.86;if(squash)squash*=.8;
   for(const b of bits){b.vy+=b.g;b.x+=b.vx;b.y+=b.vy;b.a+=b.va}
   if(dead){if(++dead>62||(dead>24&&key.fresh))start(lvl,1);key.fresh=0;return}
