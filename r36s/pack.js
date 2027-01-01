@@ -1,0 +1,21 @@
+// Turns ../index.html into game.js for the handheld. Every patch must match exactly once.
+const fs=require('fs'),path=require('path'),html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),rd=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+const[,eng,ui]=html.match(/<script id="engine">([\s\S]*?)<\/script>[\s\S]*?<script>([\s\S]*)<\/script>/);let s=ui;
+const r=(a,b)=>{if(s.split(a).length!=2)throw Error('patch does not fit: '+a);s=s.replace(a,()=>b)};
+r("function wake(){","function wake(){ac=AC;out=1;return;");
+r("  if(!ac||muted)return;const t=ac.currentTime+(o.at||0),","  if(!muted){const F=o.form||(o.lp?[[...o.lp,o.q||1]]:null);NATIVE.tone(TYPE[type],pts.flat(),dur,vol,AC.currentTime+(o.at||0),o.a||.008,o.hold??.4,o.vib?o.vib[0]:0,o.vib?o.vib[1]:0,o.form?2:o.lp?1:0,F?F.flat():0)}return;const t=0,");
+r("function hiss(dur,vol,f0,f1,at=0,q=1){","function hiss(dur,vol,f0,f1,at=0,q=1){if(!muted)NATIVE.hiss(dur,vol,f0,f1,AC.currentTime+at,q);return;");
+r("function note(type,m,t,dur,vol,a,lp,wet){","function note(type,m,t,dur,vol,a,lp,wet){NATIVE.note(TYPE[type],hz(m)*2**(rnd(-5,5)/1200),t,dur,vol,a,lp,wet?1:0);return;");
+r("  if(!bus){bus=ac.createGain();","  if(0){bus=ac.createGain();");
+r("function level(v,at=0,tc=.15){if(bus)","function level(v,at=0,tc=.15){NATIVE.level(music?v:0,at,tc);if(0)");
+r("function setMusic(on){music=on;if(bus){bus.gain.cancelScheduledValues(ac.currentTime);level(1)}","function setMusic(on){music=on;level(1);");
+r("if(out)out.gain.value=muted?0:.5;","NATIVE.master(muted?0:.5);");
+r("c.drawImage(farm,0,0,w,h);","c.drawImage(menu?20:world10(),0,0,w,h);");
+r("c.fillStyle=g;c.fillRect(0,0,960,512);","c.radial(mx,my,R*.45,R,g.c[0],g.c[1]);c.fillRect(0,0,960,512);");
+r("mx=tall?W*.62:W*.7;","mx=W*.74;");
+r("const tall=W<760,b=H*(tall?.86:.8)","const tall=H>W*.7,b=H*.86");
+r("Throw eggs with F, or jump on its head.","Throw eggs with Y, or jump on its head.");r("Throw eggs (F) or jump on it!","Throw eggs (Y) or jump on it!");
+r("s.top=oy+(!tall&&fails()>=STUCK?Math.max(150*sc,(L.boss?52:8)*sc+62):125*sc)","s.top=oy+125*sc");
+r("oy=hh+(tall?","oy=Math.round(H/480*62)+0*(tall?");r("(H-60-(tall?0:54))/512","(H/480*364)/512");
+r("window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);","boot();wake();NATIVE.master(muted?0:.5);level(1,0,.01);\n"+rd('pad.js'));
+fs.writeFileSync(process.argv[2],rd('shim.js')+eng+s);
