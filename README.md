@@ -13,3 +13,7 @@ Open `index.html` in a browser to play. There is nothing to install.
 ## Checking the levels
 
 `./check.sh` (needs Node.js) searches for a way through every level, every trap variant and every boss, and prints `UNSOLVED` if it cannot find one. Run it after changing a level.
+
+## Easter eggs
+
+Every level hides one odd visitor in the background. Tap or click it to collect it; the menu keeps count out of 50.
