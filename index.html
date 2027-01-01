@@ -171,7 +171,7 @@ const LEVELS=[
 {n:'Wrong way',h:'The exit is on the right. Obviously.',sx:12,f:v=>[ROOF,G(0,7),G(9,15),
   {...D(21.6),k:'fdoor',id:'f'},D(-4,[{z:[0,5.6],d:0,p:[[30,5,0]]}]),
   P(4,1.6,{z:[3.6,3],gd:1},{d:9,stay:40}),BALL(26,9.1,.9,[{z:[0,10.4],d:0,p:[[230,-30,0]]}])]},
-{n:'Light breeze',h:'Hold on to your hat.',f:v=>[ROOF,G(0,6),WIND(6,2.6,-1.6),G(8.4,3.4),WIND(12.1,2.1,0,-1.12),C(12,2.3,{z:[12,2.2,0,3.4]}),
+{n:'Light breeze',h:'Hold on to your hat.',f:v=>[ROOF,G(0,6),WIND(6,2.6,-.9),G(8.4,3.4),WIND(12.1,2.1,0,-1.12),C(12,2.3,{z:[12,2.2,0,3.4]}),
   B(14.4,5,10,9),P(16,1.6,{z:[14.4,3],gd:1},{y:5,d:10,stay:45}),D(22,0,5)]},
 {n:'Lost and found',h:'Two keys. What could go wrong?',f:v=>[ROOF,G(0,10),G(12.4,12),SPR(4,19),KEY_(4.1,4.4),
   KEY_(15,8.7,[{z:[12.6,4],d:0,p:[[16,4,0]]},{z:[17,3],d:0,p:[[30,-11,0]]}]),
@@ -339,7 +339,7 @@ function step(L,S,l,r,j,e){
   if(d)S.f=d;
   const on=S.gd&&L[S.on],a=S.gd?(on&&on.ice?ACC*.2:ACC):ACC*.8;
   let push=(on&&on.mv||0)+S.pull;
-  for(let i=0;i<L.length;i++){const o=L[i];if(o.k=='wind'&&hit(S,o.x,o.y,o.w,o.h)){push+=o.fx;S.vy=Math.max(-7,S.vy+o.fy)}}
+  for(let i=0;i<L.length;i++){const o=L[i];if(o.k=='wind'&&hit(S,o.x,o.y,o.w,o.h)){push+=o.fx;if(o.fy)S.vy=Math.max(-7,S.vy+o.fy)}}
   S.sl=S.gd&&!d&&!j&&!S.vx?S.sl+1:0;
   if(d)S.vx=Math.max(-RUN,Math.min(RUN,S.vx+d*a*(S.vx*d<0?1.8:1)));else S.vx=Math.abs(S.vx)<a?0:S.vx-Math.sign(S.vx)*a;
   if(j&&!S.jh)S.bf=8;else if(S.bf)S.bf--;
@@ -563,7 +563,7 @@ const HINTS=[
 "Eggs bounce off the bucket. Throw when the rooster has none on, and run underneath when it leaps.",
 "It is backwards here. The spikes you can see are harmless and the clean floor bites. Jump from spikes to spikes.",
 "The door on the right bites. Go left instead, where the real one comes in. Jump the hole and the spikes.",
-"Jump into the first wind, it pushes you back. The second lifts you. Steer right to the ledge before you hit the top.",
+"Run and jump the first hole near its edge, as the wind pushes back. Then run into the second and it lifts you up to the ledge. Jump on landing.",
 "You need both keys. A spring by the start reaches the first. The second runs right, then comes back left to you.",
 "Watch the shadow and keep moving. Jump the wool when the sheep lands, then throw while it sits.",
 "The harvester is coming from the left, so never stop. Hop over the block and jump again after each landing.",
