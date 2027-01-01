@@ -43,6 +43,8 @@ h1{font:400 clamp(44px,8vw,84px)/.95 'Titan One',sans-serif;margin:0 0 12px}
 #lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 12px;max-width:340px}
 #lv button{background:#3d2413;color:#fff4dd;font:400 18px/1 'Titan One',sans-serif;min-width:0}
 #lv button:disabled{background:#fff4dda8;color:#3d2413;cursor:default}
+#df{display:grid;grid-template-columns:repeat(3,1fr);max-width:340px;margin-top:16px;background:#fff4ddb0;border:3px solid #3d2413;border-radius:14px;overflow:hidden}#df button{background:none;border-radius:0;font-weight:900;padding:11px 4px;color:#3d2413}#df button+button{border-left:3px solid #3d2413}#df button[aria-pressed=true]{background:#3d2413;color:#fff4dd}
+#menu #dn{background:#fff4ddd9;padding:6px 12px;border-radius:12px;font-size:14px;font-weight:700;margin:7px 0 0;max-width:340px;width:fit-content}
 #pg{display:flex;align-items:center;justify-content:space-between;max-width:340px;margin-top:14px;font-weight:900}#pg button{background:none}#pg button:disabled{opacity:.25}#pg svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
 #lv .b{background:var(--hot)}
 #menu #fe{background:#fff4ddd9;padding:8px 14px;border-radius:12px;font-size:14px;margin:0 0 8px;width:fit-content;max-width:340px}
@@ -60,6 +62,8 @@ h1{font:400 clamp(44px,8vw,84px)/.95 'Titan One',sans-serif;margin:0 0 12px}
 <h1 id="mt">Trust issues</h1>
 <p id="mp">Get the farmer to the door. The floor is lying to you, and so is the door.</p>
 <div id="row"><button id="go">Play</button><button id="mu">Music on</button></div>
+<div id="df" role="group" aria-label="How hard"><button>Easy</button><button>Medium</button><button>Hard</button></div>
+<p id="dn"></p>
 <div id="pg"><button id="pl" aria-label="Earlier levels"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="pn"></span><button id="pr" aria-label="Later levels"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
 <div id="lv" aria-label="Choose a level"></div>
 <p id="fe"></p>
@@ -288,12 +292,16 @@ const LEVELS=[
   D(21.6,[{z:[19.4,4],d:0,p:[[10,0,-5],[70,0,0],[12,0,5]]}])]},
 {n:'Home at last',h:'Time to feed the animals.',boss:{k:'barn',n:'The Barn Itself',w:124,h:98,hp:12},f:v=>[ROOF,G(0,24),D(21.6)]},
 ];
-function build(i,v){
+// mode: 0 easy, 1 medium, 2 hard. Easy only weakens bosses (the screen adds clues and a slower clock). Hard snaps traps sooner.
+function build(i,v,mode=1){
   const L=LEVELS[i].f(v).map(o=>({...o,x:o.x*T,y:o.y*T,w:o.w*T,h:o.h*T,
     st:(o.st||[]).map(s=>{const p=s.p.map(([n,a,b])=>[n,a*T,b*T]);
       return {...s,p,dur:p.reduce((a,b)=>a+b[0],0),z:s.z&&[s.z[0]*T,(s.z[2]??-5)*T,s.z[1]*T,(s.z[3]??25)*T]}})}));
   L.forEach(o=>o.st.forEach(s=>{if(s.af)s.af=[L.findIndex(q=>q.id==s.af[0]),s.af[1]]}));
-  const q=LEVELS[i];L.gr=q.gr||1;L.sx=(q.sx||1.5)*T;L.auto=q.auto;L.mj=q.mj;L.echo=q.echo;L.boss=q.boss;L.keys=L.filter(o=>o.k=='key').length;
+  const q=LEVELS[i];L.gr=q.gr||1;L.sx=(q.sx||1.5)*T;L.auto=q.auto;L.mj=q.mj;L.echo=q.echo;L.boss=q.boss&&{...q.boss,hp:Math.round(q.boss.hp*[.67,1,1.34][mode])};L.keys=L.filter(o=>o.k=='key').length;
+  if(mode==2)L.forEach(o=>o.st.forEach(s=>{if(s.loop)return;
+    if(o.k=='spike'||s.on)s.d=Math.round(s.d*(s.on?.75:.6));
+    if(o.k=='wall'||o.k=='mud'){s.p=s.p.map(([n,a,b])=>[Math.round(n*.92),a,b]);s.dur=s.p.reduce((a,b)=>a+b[0],0)}}));
   L.forEach(o=>{if(o.to)o.to=[o.to[0]*T,o.to[1]*T-PH]});
   return L;
 }
@@ -669,15 +677,15 @@ const label=()=>{$('mu').textContent=music?'Music on':'Music off'};
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 
 // ---------- state ----------
-let page=0,lvl=0,top=0,deaths=0,frames=0,mode='menu',L=build(0,0),S=fresh(L),v=0,dead=0,won=0,bits=[],shake=0,still=0,walk=0,lag=0,last=0,squash=0,clock=0,yolk=[],sprung={},scream=0,quiet=0,near=0,air0=null,skid=0,gripe='',linger=0,lastWords='',failL=-1,failN=0,found=[],react=0;
+let page=0,lvl=0,top=0,deaths=0,frames=0,mode='menu',L=build(0,0),S=fresh(L),v=0,dead=0,won=0,bits=[],shake=0,still=0,walk=0,lag=0,last=0,squash=0,clock=0,yolk=[],sprung={},scream=0,quiet=0,near=0,air0=null,skid=0,gripe='',linger=0,lastWords='',failL=-1,failN=0,found=[],react=0,hard=1;
 const key={l:0,r:0,j:0,e:0};
 const ALL=!!window.ALL_OPEN||/[?#&]all\b/.test(location.search+location.hash); // tester's mode: every level open, with its own save
 const KEY=ALL?'trust-issues-all':'trust-issues-1';
 function load(d){let o=d;if(!o||o.top==null)try{o=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){o={}}
-  top=Math.min(LEVELS.length-1,o.top|0);deaths=o.deaths|0;frames=o.frames|0;muted=!!o.muted;music=o.music!==false;found=Array.isArray(o.found)?o.found.filter(i=>LEVELS[i]):[];failL=o.failL??-1;failN=o.failN|0;label();lvl=Math.min(top,o.lvl??top);
+  top=Math.min(LEVELS.length-1,o.top|0);deaths=o.deaths|0;frames=o.frames|0;muted=!!o.muted;music=o.music!==false;found=Array.isArray(o.found)?o.found.filter(i=>LEVELS[i]):[];failL=o.failL??-1;failN=o.failN|0;hard=[0,1,2].includes(o.hard)?o.hard:1;label();lvl=Math.min(top,o.lvl??top);
   if(o.top!=null&&!(o.v>=2)){const m=i=>Math.min(13,i+(i>3)+(i>7));top=m(top);lvl=m(lvl)}if(o.v==2&&top==49)top=50;if(ALL)top=LEVELS.length-1} // saves from the 12-level version: bosses were slotted in
   // anyone who had reached the old last level may start the second half
-const data=()=>({top,deaths,frames,muted,lvl,music,found,failL,failN,v:3});
+const data=()=>({top,deaths,frames,muted,lvl,music,found,failL,failN,hard,v:3});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data()))}catch(e){}window.claude?.hot?.snapshot(data)}
 // shown after ten deaths in a row on one level: what the level really does
 const HINTS=[
@@ -781,7 +789,7 @@ const HINTS=[
 "The hole is safe to walk over, so do not jump it. The door on the right bites. The real one comes in on the left.",
 "The floor falls behind you, so run to the end. The door jumps up, then comes back. Wait for it and jump the bale.",
 "Run under the barn when it jumps and hop the mud it kicks up. Eggs work while its doors are open. Land on its roof while it stands still."];
-const STUCK=10,fails=()=>failL==lvl?failN:0,pace=()=>mode!='play'||fails()<STUCK?1:fails()<STUCK*2?.85:.72; // and the world slows down a little, twice
+const STUCK=10,fails=()=>failL==lvl?failN:0,pace=()=>mode!='play'?1:[.8,1,1.12][hard]*(fails()<STUCK?1:fails()<STUCK*2?.85:.72); // and the world slows down a little, twice
 const TAUNT={spike:['Ouch. Pointy.','Who put those there?','The floor says hi.','That was a trap, by the way.','So close. Not really.'],
   fall:['Mind the gap.','Down he goes.','Gravity still works.','The hole was right there.'],
   crush:['Flat as a pancake.','Heads up. Too late.','He is two-dimensional now.'],
@@ -792,11 +800,11 @@ const TAUNT={spike:['Ouch. Pointy.','Who put those there?','The floor says hi.',
   boss:['More eggs needed.','That is a boss, by the way.','He was not ready.','Round one to the boss.','Throw the eggs, not the farmer.']};
 const moan=(q=>()=>{if(!q.length)q=['Enough with the jumping!','My knees!','Do I look like a frog?','You jump, then.','Five minutes. Please.','I am too old for this.','I have cows to feed.','Hff... hff... no.','Is this fun for you?','I need a sandwich.'].sort(()=>Math.random()-.5);return q.pop()})([]);
 function say(t){$('say').textContent=t}
-function hud(){const q=LEVELS[lvl],f=S.b&&S.b.on;$('ln').textContent=lvl+1+'. '+(f?q.boss.n:q.n);$('lh').textContent=f?(touch?'Throw eggs or jump on it!':'Throw eggs with F, or jump on its head.'):q.h;document.body.classList.toggle('fight',!!(f&&S.b.hp>0));$('dc').textContent=deaths+(deaths==1?' death':' deaths');
+function hud(){const q=LEVELS[lvl],f=S.b&&S.b.on;$('ln').textContent=lvl+1+'. '+(f?q.boss.n:q.n);$('lh').textContent=f?(touch?'Throw eggs or jump on it!':'Throw eggs with F, or jump on its head.'):q.h;document.body.classList.toggle('fight',!!(f&&S.b.hp>0));$('dc').textContent=['Easy, ','','Hard, '][hard]+deaths+(deaths==1?' death':' deaths');
   $('bs').textContent=muted?'Sound off':'Sound on';$('bs').setAttribute('aria-label',muted?'Turn sound on':'Turn sound off');
   document.documentElement.style.setProperty('--mass',pal()[3])}
 function tip(){const on=mode=='play'&&fails()>=STUCK,t=$('tip');t.hidden=!on;if(on)t.innerHTML=`<b>Hint:</b> ${HINTS[lvl]}`}
-function start(i,again,fix){lvl=i;v=fix??(again?v+1+(Math.random()*2|0):Math.random()*6|0);L=build(i,v);S=fresh(L);S.jh=key.j;dead=won=still=react=0;bits=[];yolk=[];sprung={};if(!again||!linger){linger=0;say('')}tip();hud();nextBar=Math.min(nextBar,ac?ac.currentTime+.6:0);scream=quiet=near=0;air0=null;sfx('ready');size()}
+function start(i,again,fix){lvl=i;v=fix??(again?v+1+(Math.random()*2|0):Math.random()*6|0);L=build(i,v,hard);S=fresh(L);S.jh=key.j;dead=won=still=react=0;bits=[];yolk=[];sprung={};if(!again||!linger){linger=0;say('')}tip();hud();nextBar=Math.min(nextBar,ac?ac.currentTime+.6:0);scream=quiet=near=0;air0=null;sfx('ready');size()}
 function play(i){wake();mode='play';$('menu').hidden=true;$('hud').hidden=false;document.body.classList.add('play');start(i);size();save()}
 function menu(end){mode=end?'end':'menu';$('menu').hidden=false;$('hud').hidden=true;document.body.classList.remove('play');say('');tip();
   const m=Math.round(frames/3600);
@@ -804,7 +812,8 @@ function menu(end){mode=end?'end':'menu';$('menu').hidden=false;$('hud').hidden=
   $('mp').textContent=end?`All ${LEVELS.length} levels, ${deaths} ${deaths==1?'death':'deaths'}, ${m<1?'under a minute':m==1?'about a minute':'about '+m+' minutes'} of running. He will never trust a floor again.`:'Get the farmer to the door. The floor is lying to you, and so is the door.';
   $('go').textContent=end?'Play again':top?'Keep going':'Play';
   $('fe').textContent=`Easter eggs found: ${found.length} of ${LEVELS.length}. Tap the odd visitor in each level.`;page=lvl/10|0;picker();size()}
-function picker(){const a=page*10;$('pn').textContent=`Levels ${a+1} to ${a+10}`;$('pl').disabled=!page;$('pr').disabled=a+10>=LEVELS.length;
+const modes=()=>{[...$('df').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==hard));$('dn').textContent=['Slower, traps leave clues, bosses are weaker.','The normal game.','Faster, traps snap sooner, bosses are tougher.'][hard]};
+function picker(){modes();const a=page*10;$('pn').textContent=`Levels ${a+1} to ${a+10}`;$('pl').disabled=!page;$('pr').disabled=a+10>=LEVELS.length;
   $('lv').innerHTML=LEVELS.slice(a,a+10).map((q,k)=>{const i=a+k,b=q.boss&&i<top;return`<button data-i="${i}" ${i>top?'disabled':''} class="${b?'b':''}" aria-label="Level ${i+1}${i>top?', locked':': '+(b?'boss, '+q.boss.n:q.n)}">${i+1}</button>`}).join('')}
 function die(){dead=1;deaths++;if(failL!=lvl){failL=lvl;failN=0}failN++;const k=S.dead;sfx(k=='boss'?'bosskill':k);duck();if(deaths%10==0)setTimeout(()=>sfx('party'),420);if(!calm)shake=k=='fall'?4:12;say(failN==STUCK?'Ten in a row. Here is a hint, and slower traps.':failN==STUCK*2?'Twenty. Even slower, then.':deaths%10==0?deaths+' deaths! Party time.':pick(TAUNT[k]));linger=160;lastWords=$('say').textContent;hud();save();
   const x=S.x+PW/2,y=S.y+PH/2;
@@ -1034,6 +1043,12 @@ function scenery(w,h,base,menu){const k=Math.abs(c.getTransform().a),id=[lvl/5|0
     else{box(-78,-30,26,6,'#5b5866');box(-134,-50,58,28,'#8a5a34',3);disc(-122,-58,15,'#d9a93f');disc(-98,-60,17,'#e3b244');wheel(-105,-14,14,t*.1,'#ffd45a')}
     c.translate(0,j);box(-46,-80,50,8,'#8a3a2c',4);box(-38,-72,4,30,'#8a3a2c');box(-4,-72,4,30,'#8a3a2c');disc(-20,-56,9,'#d9a05a');ell(-26,-54,4,8,'#8a5a34');disc(-16,-58,1.600,'#2a170f');ell(-11,-54,5,3.500,'#fff');ell(-20,-65,13,3,'#eec25c');box(-46,-46,96,26,'#c94a3c',8);box(20,-70,5,26,'#5b5866');for(let i=0;i<3;i++){const q=(clock*.02+i/3)%1;disc(22-q*30,-74-q*40,4+q*8,'#ffffff90')}c.translate(0,-j);wheel(-25,-24,24,t*.08,'#ffd45a');wheel(36,-15,15,t*.13,'#ffd45a');c.restore()}
   c.save();c.translate(mx,my);c.scale(u,u);c.rotate(t*.012);for(let i=0;i<4;i++){c.rotate(Math.PI/2);c.fillStyle='#7a4a30';c.fillRect(-1.5,0,3,46);c.fillStyle='#fffaf0e0';c.fillRect(1.5,10,11,35)}c.restore();disc(mx,my,4*u,'#5d3026')}
+// easy only: spike tips poke out, loose ground is cracked, falling blocks cast a shadow
+function clues(each){const idle=i=>!S.s[i]&&S.t[i]<0,sum=(o,k)=>o.st[0].p.reduce((a,q)=>a+q[k],0);
+  each('spike',(o,x,y,i)=>{if(!o.st.length||!idle(i))return;const up=o.dn?1:-1,b=o.dn?y+o.h:y;for(let q=x+8;q<x+o.w-4;q+=13)poly([[q-6,b-up*2],[q,b+up*11],[q+6,b-up*2]],INK),poly([[q-3,b-up],[q,b+up*7],[q+3,b-up]],'#fff')});
+  each('solid ghost',(o,x,y,i)=>{if(o.inv||o.gate||!idle(i))return;
+    if(o.k=='solid'){if(!o.st.length||o.st[0].loop||sum(o,2)<=T)return;if(y<0){let g=y+o.h+sum(o,2);if(g>400&&g<440)g=400;c.globalAlpha=.4;ell(x+o.w/2,g-3,o.w*.5,6,INK);c.globalAlpha=1;return}if(o.face)return}
+    for(let q=x+14;q<x+o.w-8;q+=26)line([[q,y+1],[q+5,y+8],[q-2,y+14],[q+4,y+Math.min(22,o.h-3)]],2.6,'#fff4ddd0')})}
 function world(){const p=pal();
   box(0,0,W,H,p[3]);c.save();
   c.translate(ox+(shake>.5?rnd(-shake,shake)*sc:0),oy+(shake>.5?rnd(-shake,shake)*sc:0));c.scale(sc,sc);
@@ -1065,6 +1080,7 @@ function world(){const p=pal();
     c.globalAlpha=1;
     if(S.g<0||y<0)box(x-.4,y+o.h-5,o.w+.8,5,p[4]);
     if(o.face){box(x,y,o.w,o.h,INK,5);box(x+4,y+4,o.w-8,o.h-8,'#e3b244',3);for(let q=x+9;q<x+o.w-8;q+=9)line([[q,y+9+(q*7%11)],[q+4,y+o.h-12-(q*5%13)]],2,'#c08c28');for(const q of[.24,.76])box(x+o.w*q-2.500,y+2,5,o.h-4,'#a33a2c');const m=x+o.w/2,e=y+o.h*.42;eye(m-13,e,10,0,1);eye(m+13,e,10,0,1);brow(m-14,e-13,9,1);brow(m+14,e-13,9,-1);box(m-15,e+15,30,12,INK,4);for(let k=-1;k<2;k++)box(m+k*9-3.500,e+17,7,8,'#fff',1)}});
+  if(!hard)clues(each);
   each('ball',(o,x,y)=>{const R=o.w/2;c.save();c.translate(x+R,y+R);c.rotate((x+y*.6)/R);
     if(R>31){disc(0,0,R,INK);disc(0,0,R-3,'#e3b244');c.lineWidth=3;c.strokeStyle='#b98524';c.beginPath();for(let a=0;a<19;a+=.3){const q=a/19*(R-6);c.lineTo(Math.cos(a)*q,Math.sin(a)*q)}c.stroke();for(let i=0;i<11;i++){c.rotate(.571);line([[R-4,0],[R+3,3]],2.4,'#c9962e')}}
     else{for(const k of[-1,1])oval(k*R*.46,0,R*.56,R*.94,INK);for(const k of[-1,1])oval(k*R*.46,0,R*.56-3,R*.94-3,'#e8742a');oval(0,0,R*.5,R,INK);oval(0,0,R*.5-2.5,R-3,'#f58c3c');line([[0,-R+3],[4,-R-6]],7,INK);line([[0,-R+3],[3,-R-5]],3.5,'#5d8a2e');for(const k of[-1,1])poly([[k*R*.45-5,-2],[k*R*.45+5,-2],[k*R*.45,-10]],INK);poly([[-10,6],[-5,9],[0,6],[5,9],[10,6],[6,14],[-6,14]],INK)}c.restore()});
@@ -1289,6 +1305,7 @@ for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(held.delet
 addEventListener('contextmenu',e=>{if(e.target.closest('#pad,canvas'))e.preventDefault()});
 function mute(){muted=!muted;if(out)out.gain.value=muted?0:.5;hud();save()}
 $('bs').onclick=e=>{mute();e.currentTarget.blur()};$('pl').onclick=()=>{page--;picker()};$('pr').onclick=()=>{page++;picker()};
+[...$('df').children].forEach((b,i)=>b.onclick=()=>{wake();hard=i;modes();save();sfx('clunk');b.blur()});
 $('mu').onclick=e=>{setMusic(!music);e.currentTarget.blur()};$('bm').onclick=()=>{save();menu()};
 $('go').onclick=e=>{e.currentTarget.blur();if(mode=='end'){deaths=frames=0;play(0)}else play(lvl)};
 $('lv').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)play(+b.dataset.i)};
@@ -1296,6 +1313,6 @@ addEventListener('click',e=>{if(e.target.closest('button:not(#pad button)')){wak
 addEventListener('resize',size);
 function boot(d){load(d);menu();hud();requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
-window.__game={BOSS,vis,HINTS,pace,fails,frame,VOICE,FR,HIDE,friend,die:kill,spotAt:()=>{const[x,y]=friend()[0][1](clock+lvl*97),[a,b]=seen(x,y-14);return[ox+a*sc,oy+b*sc]},get found(){return found},start,tick,SFX,LEVELS,wake,bar,man,c,play,get S(){return S},get mode(){return mode},get lvl(){return lvl},key};
+window.__game={get hard(){return hard},set hard(q){hard=q},BOSS,vis,HINTS,pace,fails,frame,VOICE,FR,HIDE,friend,die:kill,spotAt:()=>{const[x,y]=friend()[0][1](clock+lvl*97),[a,b]=seen(x,y-14);return[ox+a*sc,oy+b*sc]},get found(){return found},start,tick,SFX,LEVELS,wake,bar,man,c,play,get S(){return S},get mode(){return mode},get lvl(){return lvl},key};
 }
 </script></body></html>

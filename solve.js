@@ -2,10 +2,11 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const src=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 const E=vm.runInThisContext(src+';({LEVELS,build,fresh,clone,step,T,PW})');
+const MODE=+(process.env.MODE??1); // 0 easy, 1 medium, 2 hard
 const HOLD=+process.argv[2]||6,only=process.argv[3],IN=[[0,1,0],[0,1,1],[1,0,0],[1,0,1],[0,0,0],[0,0,1]];
 const sols={},done=new Set();let bad=0;
 for(let i=0;i<E.LEVELS.length;i++){if(only&&i!=only-1)continue;for(let v=0;v<6;v++){
-  const L=E.build(i,v),id=i+JSON.stringify(L);if(done.has(id))continue;done.add(id);let q=[{S:E.fresh(L),p:null,a:-1}],seen=new Set(),CAP=L.boss?2500:6000,win=null,n=0,far=0;
+  const L=E.build(i,v,MODE),id=i+JSON.stringify(L);if(done.has(id))continue;done.add(id);let q=[{S:E.fresh(L),p:null,a:-1}],seen=new Set(),CAP=L.boss?2500:6000,win=null,n=0,far=0;
   for(let dep=0;dep<(L.boss?260:160)&&q.length&&!win;dep++){const nx=[];
     for(const N of q){for(let a=0;a<6&&!win;a++){const S=E.clone(N.S);for(let k=0;k<HOLD&&!S.dead&&!S.win;k++)E.step(L,S,...IN[a],process.env.NOEGG?0:1);
       n++;if(S.win){win={S,p:N,a};break}if(S.dead)continue;far=Math.max(far,S.x/40);
