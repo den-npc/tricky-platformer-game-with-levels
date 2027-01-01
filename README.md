@@ -17,3 +17,7 @@ Open `index.html` in a browser to play. There is nothing to install.
 ## Easter eggs
 
 Every level hides one odd visitor in the background. Tap or click it to collect it; the menu keeps count out of 50.
+
+## Stuck?
+
+After ten deaths in a row on one level, the game shows a real hint and runs at 85% speed. After twenty it runs at 72%. Winning the level resets both.

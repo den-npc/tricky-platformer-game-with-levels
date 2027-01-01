@@ -18,6 +18,8 @@ button:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
 #hud b{font:400 19px/1 'Titan One',sans-serif;margin-right:8px}
 #hud button{background:#ffffff1f;padding:0 12px}
 body.tall #hud p{position:absolute;top:66px;left:16px;right:16px}body.tall #hud b{font-size:22px;display:block;margin-bottom:5px}body.tall #dc{margin-right:auto}
+#tip{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:min(620px,calc(100vw - 24px));box-sizing:border-box;margin:0;padding:9px 16px;border-radius:12px;background:#fff4ddeb;color:#3a2114;font-size:15px;line-height:1.3;text-align:center;text-wrap:balance;pointer-events:none}#tip[hidden]{display:none}#tip b{color:#b3122b}
+@media(max-height:499px) and (orientation:landscape){#tip{font-size:13px;padding:5px 12px}}
 #say{position:fixed;left:16px;right:16px;text-align:center;margin:0;font:400 clamp(20px,3.4vw,34px)/1.1 'Titan One',sans-serif;color:var(--pale);pointer-events:none}
 #pad{position:fixed;inset:auto 0 0;padding:0 16px 18px;display:none;justify-content:space-between;align-items:end;gap:10px;pointer-events:none}
 #pad button{pointer-events:auto;touch-action:none;width:clamp(104px,15vw,170px);height:104px;border-radius:28px;background:#fff4dd38;border:3px solid #fff4dd90}
@@ -52,6 +54,7 @@ h1{font:400 clamp(44px,8vw,84px)/.95 'Titan One',sans-serif;margin:0 0 12px}
 <div id="hud" hidden><p><b id="ln"></b><span id="lh"></span></p><span id="dc"></span>
 <button id="bs" aria-label="Turn sound off">Sound on</button><button id="bm">Menu</button></div>
 <p id="say" aria-live="polite"></p>
+<p id="tip" role="status" hidden></p>
 <div id="pad"><button data-k="l" aria-label="Run left"><svg viewBox="0 0 24 24"><path d="M16 4 7 12l9 8"/></svg></button><button data-k="r" aria-label="Run right"><svg viewBox="0 0 24 24"><path d="m8 4 9 8-9 8"/></svg></button><button class="e" data-k="e" aria-label="Throw an egg"><svg viewBox="0 0 24 24"><path d="M12 2.5c4 0 7.5 6.500 7.500 11a7.500 7.500 0 0 1-15 0c0-4.500 3.500-11 7.500-11z"/></svg></button><button class="j" data-k="j" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 21V4M4 12l8-8 8 8"/></svg></button></div>
 <main id="menu"><div>
 <h1 id="mt">Trust issues</h1>
@@ -322,7 +325,7 @@ function step(L,S,l,r,j,e){
     if(S.t[i]>q.d+q.dur){if(q.loop)S.t[i]=q.d+1;else{S.s[i]++;S.t[i]=-1}}
     const[x,y]=place(o,S.s[i],S.t[i]),dx=x-S.X[i],dy=y-S.Y[i];S.X[i]=x;S.Y[i]=y;
     if(o.k=='solid'&&(dx||dy)){
-      if(S.on==i&&dy<6){S.x+=dx;S.y+=dy}
+      if(S.on==i&&dy<6){S.x+=dx;S.y+=dy;if(dy<0)for(let k=0;k<L.length;k++)if(k!=i&&L[k].k=='solid'&&hit(S,S.X[k],S.Y[k],L[k].w,L[k].h))S.dead='crush'}
       if(hit(S,x,y,o.w,o.h)){
         if(dy>0)S.y=y+o.h;else if(dy<0)S.y=y-PH;else if(dx>0)S.x=x+o.w;else S.x=x-PW;
         for(let k=0;k<L.length;k++)if(k!=i&&L[k].k=='solid'&&hit(S,S.X[k],S.Y[k],L[k].w,L[k].h))S.dead='crush'}}
@@ -523,14 +526,67 @@ const label=()=>{$('mu').textContent=music?'Music on':'Music off'};
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
 
 // ---------- state ----------
-let page=0,lvl=0,top=0,deaths=0,frames=0,mode='menu',L=build(0,0),S=fresh(L),v=0,dead=0,won=0,bits=[],shake=0,still=0,walk=0,lag=0,last=0,squash=0,clock=0,yolk=[],sprung={},scream=0,quiet=0,near=0,air0=null,skid=0,gripe='',found=[],react=0;
+let page=0,lvl=0,top=0,deaths=0,frames=0,mode='menu',L=build(0,0),S=fresh(L),v=0,dead=0,won=0,bits=[],shake=0,still=0,walk=0,lag=0,last=0,squash=0,clock=0,yolk=[],sprung={},scream=0,quiet=0,near=0,air0=null,skid=0,gripe='',failL=-1,failN=0,found=[],react=0;
 const key={l:0,r:0,j:0,e:0};
 const KEY='trust-issues-1';
 function load(d){let o=d;if(!o||o.top==null)try{o=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){o={}}
-  top=Math.min(LEVELS.length-1,o.top|0);deaths=o.deaths|0;frames=o.frames|0;muted=!!o.muted;music=o.music!==false;found=Array.isArray(o.found)?o.found.filter(i=>LEVELS[i]):[];label();lvl=Math.min(top,o.lvl??top);
+  top=Math.min(LEVELS.length-1,o.top|0);deaths=o.deaths|0;frames=o.frames|0;muted=!!o.muted;music=o.music!==false;found=Array.isArray(o.found)?o.found.filter(i=>LEVELS[i]):[];failL=o.failL??-1;failN=o.failN|0;label();lvl=Math.min(top,o.lvl??top);
   if(o.top!=null&&o.v!=2){const m=i=>Math.min(13,i+(i>3)+(i>7));top=m(top);lvl=m(lvl)}} // saves from the 12-level version: bosses were slotted in
-const data=()=>({top,deaths,frames,muted,lvl,music,found,v:2});
+const data=()=>({top,deaths,frames,muted,lvl,music,found,failL,failN,v:2});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data()))}catch(e){}window.claude?.hot?.snapshot(data)}
+// shown after ten deaths in a row on one level: what the level really does
+const HINTS=[
+"Spikes pop up where you land after the hole, so jump again at once. The floor before the door falls too.",
+"The door runs right, then flies back to the start. Follow it, then jump the new hole and the spikes on the way home.",
+"An invisible block hangs over the hole, so tap for a short jump. Stop before each falling block, then climb over it.",
+"Jump over the first spring, it throws you into spikes. The second one slides to you. Use it to clear the wall.",
+"Throw eggs while the pig walks. When it leaps, run underneath. Landing on its back is safe.",
+"Bales roll in from both sides. Hide in the hole while they pass over, then get out before its spikes come up.",
+"Every striped line swaps left and right. After the holes, spikes pop up where you land, so jump again at once.",
+"Stop and look before each door. If it blinks, it bites, so jump over it. The real one never blinks.",
+"The stripe puts you on the ceiling. Jump its hole and keep hopping, as spikes come out where you walk.",
+"Keep moving and the eggs miss. At the ! step aside, then throw while the goose has its head stuck.",
+"Never stand still. One middle plank shoots up, and it changes every time. Long jumps touch fewer planks.",
+"The first platform slides right as you jump and the second drops lower. Hold jump and aim further than it looks.",
+"Jump the wave of spikes near the door. The door then flies back to the start, so run home and mind the new hole.",
+"The fallen block is a step to the spring. Jump the pumpkin and spikes up top, then follow the door back to the start.",
+"When the cow shakes, run out from under it. Throw while it lies flat, and jump the mud it kicks up.",
+"Let go early, as you slide on ice. Spikes come up where you land, so jump again straight away.",
+"Jump along the first belt, it pushes you back. Leap from the very end of the second at full speed to clear the spikes.",
+"Two bits of floor are fake: one early on and one just before the door. The hole in the middle is safe to cross.",
+"Let the key run off, then lure the big block down. Climb on top of it and jump up to the key.",
+"Jump over the tractor when it charges. Eggs only work when it has stopped.",
+"Do not jump. Stand completely still at the start for a few seconds and the door comes to you.",
+"Tap for low jumps, as high ones hit spikes. From the middle island take a running jump far past the landing spot.",
+"Spikes come up after the first hole, so jump again at once. Later a pumpkin rolls in from the right. Jump it.",
+"Wait for each lift to come to you, and jump as it turns back. Spikes wait on the far side, so jump on landing.",
+"Eggs bounce off the bucket. Throw when the rooster has none on, and run underneath when it leaps.",
+"It is backwards here. The spikes you can see are harmless and the clean floor bites. Jump from spikes to spikes.",
+"The door on the right bites. Go left instead, where the real one comes in. Jump the hole and the spikes.",
+"Jump into the first wind, it pushes you back. The second lifts you. Steer right to the ledge before you hit the top.",
+"You need both keys. A spring by the start reaches the first. The second runs right, then comes back left to you.",
+"Watch the shadow and keep moving. Jump the wool when the sheep lands, then throw while it sits.",
+"The harvester is coming from the left, so never stop. Hop over the block and jump again after each landing.",
+"Invisible steps cross the gap. Look for the glints. Three go up, and the last is a little lower.",
+"Each stripe flips you over. Keep jumping after each landing, and cross the last stripe to reach the door on the ceiling.",
+"The third spring drops away, so do not wait on it. At the end, brake in the air and land right on the edge.",
+"Jump the low corn and stay down for the high one, which is every third. Throw only while the scarecrow naps.",
+"The tiles take turns. Step onto the next one just as it comes back, and never stay for long.",
+"Run under each pumpkin while it is high, then wait for the next. Spikes come up just before the door.",
+"The first door sends you back, so jump over it. The second bites. The third takes you past the wall.",
+"The low ceiling has spikes. Only tap jump over the holes and never hold it. Spikes also come up near the door.",
+"It copies you in mirror image, half a second late. Stay on your side, throw, then jump the eggs coming back.",
+"Stop early on the ice, let the block fall, and climb over it. A pumpkin comes from the right at the end.",
+"You need both keys. The first is above the first gap. The second runs off to the left, so go back for it.",
+"Doors that blink bite, and the one by the start always does. The real one moves between two places. Look for the steady one.",
+"After the stripe, left is right for the whole level. The harvester is behind you, so keep going and jump after each landing.",
+"Run from the suction and jump over the harvester when it charges. Eggs only work while it steams.",
+"The floor falls away from the left as soon as you step on it. Run and do not stop, and hop the block.",
+"The second step slides right, so jump further. From there, leap straight to the high ground, then jump its spikes.",
+"Stop just before each block, let it fall, then climb over. At the end a pumpkin comes from the right.",
+"It really is honest. There are no traps at all. Just walk to the door.",
+"When the soil bulges, move away. Throw while the mole is up, and jump the mud it throws."];
+const STUCK=10,fails=()=>failL==lvl?failN:0,pace=()=>mode!='play'||fails()<STUCK?1:fails()<STUCK*2?.85:.72; // and the world slows down a little, twice
 const TAUNT={spike:['Ouch. Pointy.','Who put those there?','The floor says hi.','That was a trap, by the way.','So close. Not really.'],
   fall:['Mind the gap.','Down he goes.','Gravity still works.','The hole was right there.'],
   crush:['Flat as a pancake.','Heads up. Too late.','He is two-dimensional now.'],
@@ -542,9 +598,10 @@ function say(t){$('say').textContent=t}
 function hud(){const q=LEVELS[lvl],f=S.b&&S.b.on;$('ln').textContent=lvl+1+'. '+(f?q.boss.n:q.n);$('lh').textContent=f?(touch?'Throw eggs at it!':'Throw eggs at it! Press F.'):q.h;document.body.classList.toggle('fight',!!(f&&S.b.hp>0));$('dc').textContent=deaths+(deaths==1?' death':' deaths');
   $('bs').textContent=muted?'Sound off':'Sound on';$('bs').setAttribute('aria-label',muted?'Turn sound on':'Turn sound off');
   document.documentElement.style.setProperty('--mass',pal()[3])}
-function start(i,again,fix){lvl=i;v=fix??(again?v+1+(Math.random()*2|0):Math.random()*6|0);L=build(i,v);S=fresh(L);S.jh=key.j;dead=won=still=react=0;bits=[];yolk=[];sprung={};say('');hud();nextBar=Math.min(nextBar,ac?ac.currentTime+.6:0);scream=quiet=near=0;air0=null;sfx('ready');size()}
+function tip(){const on=mode=='play'&&fails()>=STUCK,t=$('tip');t.hidden=!on;if(on)t.innerHTML=`<b>Hint:</b> ${HINTS[lvl]}`}
+function start(i,again,fix){lvl=i;v=fix??(again?v+1+(Math.random()*2|0):Math.random()*6|0);L=build(i,v);S=fresh(L);S.jh=key.j;dead=won=still=react=0;bits=[];yolk=[];sprung={};say('');tip();hud();nextBar=Math.min(nextBar,ac?ac.currentTime+.6:0);scream=quiet=near=0;air0=null;sfx('ready');size()}
 function play(i){wake();mode='play';$('menu').hidden=true;$('hud').hidden=false;document.body.classList.add('play');start(i);size();save()}
-function menu(end){mode=end?'end':'menu';$('menu').hidden=false;$('hud').hidden=true;document.body.classList.remove('play');say('');
+function menu(end){mode=end?'end':'menu';$('menu').hidden=false;$('hud').hidden=true;document.body.classList.remove('play');say('');tip();
   const m=Math.round(frames/3600);
   $('mt').textContent=end?'He made it':'Trust issues';
   $('mp').textContent=end?`All ${LEVELS.length} levels, ${deaths} ${deaths==1?'death':'deaths'}, ${m<1?'under a minute':m==1?'about a minute':'about '+m+' minutes'} of running. He will never trust a floor again.`:'Get the farmer to the door. The floor is lying to you, and so is the door.';
@@ -552,7 +609,7 @@ function menu(end){mode=end?'end':'menu';$('menu').hidden=false;$('hud').hidden=
   $('fe').textContent=`Easter eggs found: ${found.length} of ${LEVELS.length}. Tap the odd visitor in each level.`;page=lvl/10|0;picker();size()}
 function picker(){const a=page*10;$('pn').textContent=`Levels ${a+1} to ${a+10}`;$('pl').disabled=!page;$('pr').disabled=a+10>=LEVELS.length;
   $('lv').innerHTML=LEVELS.slice(a,a+10).map((q,k)=>{const i=a+k,b=q.boss&&i<top;return`<button data-i="${i}" ${i>top?'disabled':''} class="${b?'b':''}" aria-label="Level ${i+1}${i>top?', locked':': '+(b?'boss, '+q.boss.n:q.n)}">${i+1}</button>`}).join('')}
-function die(){dead=1;deaths++;const k=S.dead;sfx(k=='boss'?'bosskill':k);duck();if(deaths%10==0)setTimeout(()=>sfx('party'),420);if(!calm)shake=k=='fall'?4:12;say(deaths%10==0?deaths+' deaths! Party time.':pick(TAUNT[k]));hud();save();
+function die(){dead=1;deaths++;if(failL!=lvl){failL=lvl;failN=0}failN++;const k=S.dead;sfx(k=='boss'?'bosskill':k);duck();if(deaths%10==0)setTimeout(()=>sfx('party'),420);if(!calm)shake=k=='fall'?4:12;say(failN==STUCK?'Ten in a row. Here is a hint, and slower traps.':failN==STUCK*2?'Twenty. Even slower, then.':deaths%10==0?deaths+' deaths! Party time.':pick(TAUNT[k]));hud();save();
   const x=S.x+PW/2,y=S.y+PH/2;
   if(k!='fall'){for(let i=0;i<16;i++)bits.push({x,y,vx:rnd(-5,5),vy:rnd(-9,-1)*S.g,g:.42*S.g,r:rnd(2,6),c:pick([PALE,HOT,'#f2b48a',INK]),a:0,va:rnd(-.3,.3)});
     bits.push({x,y:y-16*S.g,vx:rnd(-2,2),vy:-11*S.g,g:.35*S.g,hat:1,a:0,va:rnd(-.2,.2)})}}
@@ -586,7 +643,7 @@ function tick(){
   if(!S.gd||key.l||key.r||key.j)quiet=0;else if(++quiet%330==200)sfx('idle');
   let close=0;L.forEach((o,i)=>{if((o.k=='spike'||o.k=='ball')&&Math.abs(S.X[i]-o.x)+Math.abs(S.Y[i]-o.y)>9&&hit(S,S.X[i]-20,S.Y[i]-26,o.w+40,o.h+52))close=1});
   if(close)near=1;else if(near&&S.gd){near=0;if(!S.dead)sfx('phew')}
-  if(S.dead)die();else if(S.win){won=1;sfx('cheer');say(pick(['Well, well.','Suspiciously good.','He lives!','Nobody expected that.']))}
+  if(S.dead)die();else if(S.win){won=1;failN=0;failL=-1;sfx('cheer');say(pick(['Well, well.','Suspiciously good.','He lives!','Nobody expected that.']))}
 }
 
 // ---------- drawing ----------
@@ -597,7 +654,7 @@ function size(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c
   const coarse=touch,tall=H>W*.9,hh=coarse&&!tall&&H<500?46:60;
   // with touch controls in landscape, keep the floor line above the buttons
   sc=Math.min(W/960,coarse&&!tall?(H-hh-(H<500?118:160))/400:(H-60-(tall?0:54))/512);ox=(W-960*sc)/2;oy=hh+(tall?Math.min(90,(H-60-512*sc)*.5):(H-60-512*sc)*(coarse?0:.4));
-  const s=$('say').style;document.body.classList.toggle('tall',tall);s.top=oy+125*sc+'px';s.color=lvl/5>>0==8||LEVELS[lvl].dark?PALE:pal()[3]}
+  const s=$('say').style;document.body.classList.toggle('tall',tall);const u=$('tip').style;u.top=(tall?oy+512*sc+10:oy+(L.boss?52:8)*sc)+'px';s.top=oy+(!tall&&fails()>=STUCK?Math.max(150*sc,(L.boss?52:8)*sc+62):125*sc)+'px';s.color=lvl/5>>0==8||LEVELS[lvl].dark?PALE:pal()[3]}
 const box=(x,y,w,h,f,r=0)=>{c.fillStyle=f;c.beginPath();r?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);c.fill()};
 const disc=(x,y,r,f)=>{c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
 const poly=(p,f)=>{c.fillStyle=f;c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
@@ -942,7 +999,7 @@ function poster(){const l=lvl;lvl=0;const tall=W<760,b=H*(tall?.86:.8);c.save();
   box(-9,b,pit+9,H,pal()[3]);box(-9,b,pit+9,k*1.6,pal()[4]);box(pit+pw,b,W,H,pal()[3]);box(pit+pw,b,W,k*1.6,pal()[4]);
   c.translate(mx,b);c.scale(k,k);c.fillStyle='#2a170f33';c.beginPath();c.ellipse(1,.8,14,1.4,0,0,7);c.fill();
   man(0,0,1,1,{w:calm?.9:walk*.75,run:1,rig:posterRig});c.restore();lvl=l}
-function frame(t){requestAnimationFrame(frame);lag+=Math.min(100,t-last||0);last=t;let n=0;while(lag>=16.6&&n++<6){tick();lag-=1000/60}
+function frame(t){requestAnimationFrame(frame);lag+=Math.min(100,t-last||0)*pace();last=t;let n=0;while(lag>=16.6&&n++<6){tick();lag-=1000/60}
   c.setTransform(dpr,0,0,dpr,0,0);mode=='play'?world():poster()}
 
 // ---------- input ----------
@@ -967,6 +1024,6 @@ addEventListener('click',e=>{if(e.target.closest('button:not(#pad button)')){wak
 addEventListener('resize',size);
 function boot(d){load(d);menu();hud();requestAnimationFrame(frame)}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
-window.__game={VOICE,FR,HIDE,friend,die:kill,spotAt:()=>{const[x,y]=friend()[0][1](clock+lvl*97);return[ox+x*sc,oy+(y-14)*sc]},get found(){return found},start,tick,SFX,LEVELS,wake,bar,man,c,play,get S(){return S},get mode(){return mode},get lvl(){return lvl},key};
+window.__game={HINTS,pace,fails,frame,VOICE,FR,HIDE,friend,die:kill,spotAt:()=>{const[x,y]=friend()[0][1](clock+lvl*97);return[ox+x*sc,oy+(y-14)*sc]},get found(){return found},start,tick,SFX,LEVELS,wake,bar,man,c,play,get S(){return S},get mode(){return mode},get lvl(){return lvl},key};
 }
 </script></body></html>
