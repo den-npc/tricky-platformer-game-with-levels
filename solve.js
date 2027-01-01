@@ -9,7 +9,7 @@ for(let i=0;i<E.LEVELS.length;i++){if(only&&i!=only-1)continue;for(let v=0;v<6;v
   for(let dep=0;dep<(L.boss?260:160)&&q.length&&!win;dep++){const nx=[];
     for(const N of q){for(let a=0;a<6&&!win;a++){const S=E.clone(N.S);for(let k=0;k<HOLD&&!S.dead&&!S.win;k++)E.step(L,S,...IN[a],process.env.NOEGG?0:1);
       n++;if(S.win){win={S,p:N,a};break}if(S.dead)continue;far=Math.max(far,S.x/40);
-      const key=[S.x/10|0,S.y/10|0,S.vx/1.6|0,S.vy/3|0,S.jh,S.g,S.rev,S.tr,S.zz/12|0,S.ky,S.sl/10|0,S.b?[S.b.hp,S.b.on,S.b.m,S.b.t/10|0,S.b.x/24|0,S.b.y/24|0,S.b.k,S.pr.length,S.b.q,S.eg.length,S.cd>>3]:'',S.s.join(''),S.t.map(t=>t<0?'':t/12|0).join()].join('|');
+      const key=[S.x/10|0,S.y/10|0,S.vx/1.6|0,S.vy/3|0,S.jh,S.g,S.rev,S.tr,S.zz/12|0,S.ky,S.sl/10|0,S.jn*!!L.mj,L.auto?S.f:0,L.echo?(S.ex/16|0)+'.'+(S.ey/16|0):0,S.b?[S.b.hp,S.b.on,S.b.m,S.b.t/10|0,S.b.x/24|0,S.b.y/24|0,S.b.k,S.b.n||0,S.pr.length,S.b.q,S.eg.length,S.cd>>3]:'',S.s.join(''),S.t.map(t=>t<0?'':t/12|0).join()].join('|');
       if(seen.has(key))continue;seen.add(key);nx.push({S,p:N,a})}if(win)break}
     q=nx;if(q.length>CAP){q.forEach(N=>N.r=Math.random()+(N.S.b?N.S.b.hp*.2:0)-N.S.win);q.sort((a,b)=>a.r-b.r);q.length=CAP}}
   // a trusting player: runs right, jumps only at visible holes

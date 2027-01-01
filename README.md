@@ -1,6 +1,6 @@
 # Trust issues
 
-A trap platformer with 50 levels. Get the farmer to the door. The floor is lying to you, and so is the door. Every fifth level hides a boss.
+A trap platformer with 100 levels. Get the farmer to the door. The floor is lying to you, and so is the door. Every fifth level hides a boss.
 
 Open `index.html` in a browser to play. There is nothing to install.
 
@@ -17,7 +17,7 @@ Open `index.html` in a browser to play. There is nothing to install.
 
 ## Easter eggs
 
-Every level hides one odd visitor in the background. Tap or click it to collect it; the menu keeps count out of 50.
+Every level hides one odd visitor in the background. Tap or click it to collect it; the menu keeps count out of 100.
 
 ## Stuck?
 
