@@ -1,11 +1,12 @@
 # Trust issues
 
-A trap platformer with 50 levels. Get the little man to the door. The floor is lying to you, and so is the door. Every fifth level hides a boss.
+A trap platformer with 50 levels. Get the farmer to the door. The floor is lying to you, and so is the door. Every fifth level hides a boss.
 
 Open `index.html` in a browser to play. There is nothing to install.
 
 - **Run:** arrow keys or A and D
 - **Jump:** Space, W or up (hold to jump higher)
+- **Throw eggs at a boss:** F, X or Enter
 - **R** restart, **M** mute everything, **N** music, **Esc** menu
 - Phones and tablets get on-screen buttons
 
